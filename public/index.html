@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="BFHL API Explorer — Process node hierarchies, detect cycles, and visualize tree structures interactively." />
+    <title>BFHL | Node Hierarchy Explorer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ═══════════ Ambient background blobs ═══════════ -->
+<div class="bg-blob bg-blob--1" aria-hidden="true"></div>
+<div class="bg-blob bg-blob--2" aria-hidden="true"></div>
+<div class="bg-blob bg-blob--3" aria-hidden="true"></div>
+
+<main class="container">
+
+    <!-- ──────────── Header ──────────── -->
+    <header class="header" id="header">
+        <div class="header__badge">⚡ SRM Full-Stack Challenge</div>
+        <h1 class="header__title">
+            <span class="gradient-text">BFHL</span> Explorer
+        </h1>
+        <p class="header__subtitle">
+            Parse node relationships &middot; Detect cycles &middot; Visualise tree hierarchies
+        </p>
+    </header>
+
+    <!-- ──────────── Input ──────────── -->
+    <section class="input-section" id="input-section">
+        <div class="card glass">
+            <div class="card__header">
+                <h2 class="card__title">
+                    <span class="icon">📝</span> Input Data
+                </h2>
+                <p class="card__description">
+                    Enter node edges separated by <strong>commas</strong> or <strong>new lines</strong>.
+                    Format:&nbsp; <code>X-&gt;Y</code>
+                </p>
+            </div>
+
+            <div class="textarea-wrap">
+                <textarea
+                    id="data-input"
+                    class="data-input"
+                    rows="6"
+                    spellcheck="false"
+                    placeholder="A->B, A->C, B->D, C->E, E->F&#10;X->Y, Y->Z, Z->X&#10;P->Q, Q->R&#10;G->H, G->H, G->I&#10;hello, 1->2, A->"
+                ></textarea>
+                <span class="textarea-glow" aria-hidden="true"></span>
+            </div>
+
+            <div class="input-actions">
+                <button class="btn btn--ghost" id="btn-example" type="button">
+                    <span class="icon">🧪</span> Load Example
+                </button>
+                <button class="btn btn--ghost" id="btn-clear" type="button">
+                    <span class="icon">🗑️</span> Clear
+                </button>
+                <button class="btn btn--primary" id="btn-submit" type="button">
+                    <span class="btn__shimmer" aria-hidden="true"></span>
+                    <span class="icon">⚡</span> Submit
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ──────────── Loading ──────────── -->
+    <div class="loader-overlay" id="loader" hidden>
+        <div class="loader-spinner"></div>
+        <p class="loader-text">Processing hierarchies…</p>
+    </div>
+
+    <!-- ──────────── Error ──────────── -->
+    <section class="error-section" id="error-section" hidden>
+        <div class="card glass card--error">
+            <h3><span class="icon">❌</span> Error</h3>
+            <p id="error-message"></p>
+        </div>
+    </section>
+
+    <!-- ──────────── Results ──────────── -->
+    <section class="results-section" id="results-section" hidden>
+
+        <!-- User Info -->
+        <div class="card glass card--info animate-in" id="user-info-card">
+            <div class="info-grid" id="user-info-grid"></div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="stats-row animate-in" id="stats-row">
+            <div class="stat-card glass" id="stat-trees">
+                <span class="stat-card__value" id="stat-trees-val">0</span>
+                <span class="stat-card__label">Trees</span>
+            </div>
+            <div class="stat-card glass" id="stat-cycles">
+                <span class="stat-card__value" id="stat-cycles-val">0</span>
+                <span class="stat-card__label">Cycles</span>
+            </div>
+            <div class="stat-card glass" id="stat-largest">
+                <span class="stat-card__value" id="stat-largest-val">—</span>
+                <span class="stat-card__label">Largest Root</span>
+            </div>
+        </div>
+
+        <!-- Hierarchies -->
+        <div class="hierarchies-grid" id="hierarchies-grid"></div>
+
+        <!-- Invalid & Duplicate -->
+        <div class="entries-row" id="entries-row">
+            <div class="card glass animate-in" id="invalid-card">
+                <h3 class="card__title"><span class="icon">⚠️</span> Invalid Entries</h3>
+                <div class="chip-list" id="invalid-list"></div>
+            </div>
+            <div class="card glass animate-in" id="duplicate-card">
+                <h3 class="card__title"><span class="icon">♻️</span> Duplicate Edges</h3>
+                <div class="chip-list" id="duplicate-list"></div>
+            </div>
+        </div>
+
+        <!-- Raw JSON -->
+        <details class="card glass animate-in raw-json-details" id="raw-json-details">
+            <summary class="raw-json-summary">
+                <span class="icon">📋</span> Raw JSON Response
+                <button class="btn btn--tiny" id="btn-copy" type="button">Copy</button>
+            </summary>
+            <pre class="raw-json-pre"><code id="raw-json-code"></code></pre>
+        </details>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <p>Built for the SRM Full-Stack Engineering Challenge</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
