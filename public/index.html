@@ -3,139 +3,213 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="BFHL API Explorer — Process node hierarchies, detect cycles, and visualize tree structures interactively." />
+    <meta name="description" content="BFHL Node Hierarchy Explorer — Process node relationships, detect cycles, and visualise tree structures with a beautiful interactive UI." />
     <title>BFHL | Node Hierarchy Explorer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
-<!-- ═══════════ Ambient background blobs ═══════════ -->
+<!-- ═══════ Ambient Blobs ═══════ -->
 <div class="bg-blob bg-blob--1" aria-hidden="true"></div>
 <div class="bg-blob bg-blob--2" aria-hidden="true"></div>
 <div class="bg-blob bg-blob--3" aria-hidden="true"></div>
+<div class="bg-blob bg-blob--4" aria-hidden="true"></div>
 
-<main class="container">
+<!-- ═══════ Top nav bar ═══════ -->
+<nav class="navbar" id="navbar">
+    <div class="navbar__inner">
+        <div class="navbar__brand">
+            <span class="navbar__logo">⚡</span>
+            <span class="navbar__name gradient-text">BFHL</span>
+            <span class="navbar__tag">Explorer</span>
+        </div>
+        <span class="navbar__badge">SRM Full-Stack Challenge · Round 1</span>
+    </div>
+</nav>
 
-    <!-- ──────────── Header ──────────── -->
-    <header class="header" id="header">
-        <div class="header__badge">⚡ SRM Full-Stack Challenge</div>
-        <h1 class="header__title">
-            <span class="gradient-text">BFHL</span> Explorer
+<main class="container" id="main">
+
+    <!-- ──────────── Hero ──────────── -->
+    <section class="hero" id="hero">
+        <div class="hero__pill">
+            <span class="hero__pill-dot"></span>
+            API Live
+        </div>
+        <h1 class="hero__title">
+            Node Hierarchy<br />
+            <span class="gradient-text">Explorer</span>
         </h1>
-        <p class="header__subtitle">
-            Parse node relationships &middot; Detect cycles &middot; Visualise tree hierarchies
+        <p class="hero__subtitle">
+            Parse directed node edges · Detect cycles · Visualise tree structures
         </p>
-    </header>
+        <div class="hero__features">
+            <span class="feature-pill">🔍 Cycle Detection</span>
+            <span class="feature-pill">🌳 Tree Building</span>
+            <span class="feature-pill">♻️ Duplicate Tracking</span>
+            <span class="feature-pill">⚡ Real-time Processing</span>
+        </div>
+    </section>
 
-    <!-- ──────────── Input ──────────── -->
+    <!-- ──────────── Input Card ──────────── -->
     <section class="input-section" id="input-section">
         <div class="card glass">
             <div class="card__header">
                 <h2 class="card__title">
-                    <span class="icon">📝</span> Input Data
+                    <span class="card__title-icon">📝</span>
+                    Input Node Edges
                 </h2>
-                <p class="card__description">
-                    Enter node edges separated by <strong>commas</strong> or <strong>new lines</strong>.
-                    Format:&nbsp; <code>X-&gt;Y</code>
+                <p class="card__desc">
+                    Enter edges separated by <strong>commas</strong> or <strong>new lines</strong>.
+                    Each edge must follow the format <code>X->Y</code> where X and Y are single uppercase letters.
                 </p>
+            </div>
+
+            <div class="format-hint">
+                <div class="format-hint__item valid">✓ <code>A->B</code></div>
+                <div class="format-hint__item valid">✓ <code>X->Y</code></div>
+                <div class="format-hint__item invalid">✗ <code>AB->C</code></div>
+                <div class="format-hint__item invalid">✗ <code>1->2</code></div>
+                <div class="format-hint__item invalid">✗ <code>A->A</code></div>
+                <div class="format-hint__item invalid">✗ <code>A-></code></div>
             </div>
 
             <div class="textarea-wrap">
                 <textarea
                     id="data-input"
                     class="data-input"
-                    rows="6"
+                    rows="7"
                     spellcheck="false"
+                    autocomplete="off"
                     placeholder="A->B, A->C, B->D, C->E, E->F&#10;X->Y, Y->Z, Z->X&#10;P->Q, Q->R&#10;G->H, G->H, G->I&#10;hello, 1->2, A->"
                 ></textarea>
-                <span class="textarea-glow" aria-hidden="true"></span>
+                <div class="textarea-counter" id="char-counter">0 edges</div>
             </div>
 
             <div class="input-actions">
                 <button class="btn btn--ghost" id="btn-example" type="button">
-                    <span class="icon">🧪</span> Load Example
+                    <span>🧪</span> Load Example
                 </button>
                 <button class="btn btn--ghost" id="btn-clear" type="button">
-                    <span class="icon">🗑️</span> Clear
+                    <span>🗑️</span> Clear
                 </button>
                 <button class="btn btn--primary" id="btn-submit" type="button">
                     <span class="btn__shimmer" aria-hidden="true"></span>
-                    <span class="icon">⚡</span> Submit
+                    <span class="btn__content">
+                        <span>⚡</span> Analyse
+                    </span>
                 </button>
             </div>
         </div>
     </section>
 
-    <!-- ──────────── Loading ──────────── -->
+    <!-- ──────────── Loader ──────────── -->
     <div class="loader-overlay" id="loader" hidden>
-        <div class="loader-spinner"></div>
+        <div class="loader__ring">
+            <svg class="loader__svg" viewBox="0 0 50 50">
+                <circle class="loader__track"  cx="25" cy="25" r="20" fill="none" stroke-width="4"/>
+                <circle class="loader__fill"   cx="25" cy="25" r="20" fill="none" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+        </div>
         <p class="loader-text">Processing hierarchies…</p>
     </div>
 
     <!-- ──────────── Error ──────────── -->
     <section class="error-section" id="error-section" hidden>
-        <div class="card glass card--error">
-            <h3><span class="icon">❌</span> Error</h3>
-            <p id="error-message"></p>
+        <div class="card glass card--error animate-in">
+            <div class="card--error__icon">❌</div>
+            <div>
+                <h3>Request Failed</h3>
+                <p id="error-message"></p>
+            </div>
         </div>
     </section>
 
     <!-- ──────────── Results ──────────── -->
     <section class="results-section" id="results-section" hidden>
 
-        <!-- User Info -->
-        <div class="card glass card--info animate-in" id="user-info-card">
-            <div class="info-grid" id="user-info-grid"></div>
+        <!-- Identity card -->
+        <div class="identity-card glass animate-in" id="identity-card">
+            <div class="identity-avatar" id="identity-avatar"></div>
+            <div class="identity-info" id="identity-info"></div>
         </div>
 
-        <!-- Summary Stats -->
+        <!-- Stats row -->
         <div class="stats-row animate-in" id="stats-row">
             <div class="stat-card glass" id="stat-trees">
+                <div class="stat-card__icon">🌳</div>
                 <span class="stat-card__value" id="stat-trees-val">0</span>
-                <span class="stat-card__label">Trees</span>
+                <span class="stat-card__label">Total Trees</span>
             </div>
             <div class="stat-card glass" id="stat-cycles">
+                <div class="stat-card__icon">🔄</div>
                 <span class="stat-card__value" id="stat-cycles-val">0</span>
-                <span class="stat-card__label">Cycles</span>
+                <span class="stat-card__label">Cycles Found</span>
             </div>
             <div class="stat-card glass" id="stat-largest">
+                <div class="stat-card__icon">👑</div>
                 <span class="stat-card__value" id="stat-largest-val">—</span>
                 <span class="stat-card__label">Largest Root</span>
+            </div>
+            <div class="stat-card glass" id="stat-invalid">
+                <div class="stat-card__icon">⚠️</div>
+                <span class="stat-card__value" id="stat-invalid-val">0</span>
+                <span class="stat-card__label">Invalid Entries</span>
             </div>
         </div>
 
         <!-- Hierarchies -->
+        <div class="section-heading animate-in">
+            <h2 class="section-heading__title">Hierarchies</h2>
+            <div class="section-heading__line"></div>
+        </div>
         <div class="hierarchies-grid" id="hierarchies-grid"></div>
 
         <!-- Invalid & Duplicate -->
-        <div class="entries-row" id="entries-row">
-            <div class="card glass animate-in" id="invalid-card">
-                <h3 class="card__title"><span class="icon">⚠️</span> Invalid Entries</h3>
+        <div class="section-heading animate-in">
+            <h2 class="section-heading__title">Edge Analysis</h2>
+            <div class="section-heading__line"></div>
+        </div>
+        <div class="entries-row animate-in" id="entries-row">
+            <div class="entry-card glass" id="invalid-card">
+                <div class="entry-card__header">
+                    <span class="entry-card__icon entry-card__icon--invalid">⚠️</span>
+                    <h3>Invalid Entries</h3>
+                    <span class="entry-card__count" id="invalid-count">0</span>
+                </div>
                 <div class="chip-list" id="invalid-list"></div>
             </div>
-            <div class="card glass animate-in" id="duplicate-card">
-                <h3 class="card__title"><span class="icon">♻️</span> Duplicate Edges</h3>
+            <div class="entry-card glass" id="duplicate-card">
+                <div class="entry-card__header">
+                    <span class="entry-card__icon entry-card__icon--duplicate">♻️</span>
+                    <h3>Duplicate Edges</h3>
+                    <span class="entry-card__count entry-card__count--dup" id="duplicate-count">0</span>
+                </div>
                 <div class="chip-list" id="duplicate-list"></div>
             </div>
         </div>
 
         <!-- Raw JSON -->
-        <details class="card glass animate-in raw-json-details" id="raw-json-details">
-            <summary class="raw-json-summary">
-                <span class="icon">📋</span> Raw JSON Response
-                <button class="btn btn--tiny" id="btn-copy" type="button">Copy</button>
+        <details class="raw-json-card glass animate-in" id="raw-json-details">
+            <summary class="raw-json-summary" id="raw-json-summary">
+                <span class="raw-json-summary__icon">{ }</span>
+                <span class="raw-json-summary__title">Raw JSON Response</span>
+                <span class="raw-json-summary__chevron">▼</span>
+                <button class="btn-copy" id="btn-copy" type="button">Copy</button>
             </summary>
-            <pre class="raw-json-pre"><code id="raw-json-code"></code></pre>
+            <div class="raw-json-body">
+                <pre class="raw-json-pre"><code id="raw-json-code"></code></pre>
+            </div>
         </details>
+
     </section>
 
 </main>
 
 <footer class="footer">
-    <p>Built for the SRM Full-Stack Engineering Challenge</p>
+    <p>Built for the <strong>SRM Full-Stack Engineering Challenge · Round 1</strong></p>
 </footer>
 
 <script src="script.js"></script>

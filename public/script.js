@@ -5,39 +5,65 @@
 const API_URL = window.location.origin + '/bfhl';
 
 /* ── DOM refs ──────────────────────────────────────────────── */
-const $input        = document.getElementById('data-input');
-const $btnExample   = document.getElementById('btn-example');
-const $btnClear     = document.getElementById('btn-clear');
-const $btnSubmit    = document.getElementById('btn-submit');
-const $btnCopy      = document.getElementById('btn-copy');
-const $loader       = document.getElementById('loader');
-const $errorSection = document.getElementById('error-section');
-const $errorMessage = document.getElementById('error-message');
-const $results      = document.getElementById('results-section');
-const $userInfoGrid = document.getElementById('user-info-grid');
-const $statTrees    = document.getElementById('stat-trees-val');
-const $statCycles   = document.getElementById('stat-cycles-val');
-const $statLargest  = document.getElementById('stat-largest-val');
-const $hierarchies  = document.getElementById('hierarchies-grid');
-const $invalidList  = document.getElementById('invalid-list');
-const $duplicateList= document.getElementById('duplicate-list');
-const $rawJsonCode  = document.getElementById('raw-json-code');
+const $input         = document.getElementById('data-input');
+const $charCounter   = document.getElementById('char-counter');
+const $btnExample    = document.getElementById('btn-example');
+const $btnClear      = document.getElementById('btn-clear');
+const $btnSubmit     = document.getElementById('btn-submit');
+const $btnCopy       = document.getElementById('btn-copy');
+const $loader        = document.getElementById('loader');
+const $errorSection  = document.getElementById('error-section');
+const $errorMessage  = document.getElementById('error-message');
+const $results       = document.getElementById('results-section');
+const $identAvatar   = document.getElementById('identity-avatar');
+const $identInfo     = document.getElementById('identity-info');
+const $statTrees     = document.getElementById('stat-trees-val');
+const $statCycles    = document.getElementById('stat-cycles-val');
+const $statLargest   = document.getElementById('stat-largest-val');
+const $statInvalid   = document.getElementById('stat-invalid-val');
+const $hierarchies   = document.getElementById('hierarchies-grid');
+const $invalidList   = document.getElementById('invalid-list');
+const $duplicateList = document.getElementById('duplicate-list');
+const $invalidCount  = document.getElementById('invalid-count');
+const $dupCount      = document.getElementById('duplicate-count');
+const $rawJsonCode   = document.getElementById('raw-json-code');
 
 /* ── Example data ──────────────────────────────────────────── */
-const EXAMPLE_DATA = `A->B, A->C, B->D, C->E, E->F
+const EXAMPLE_DATA =
+`A->B, A->C, B->D, C->E, E->F
 X->Y, Y->Z, Z->X
 P->Q, Q->R
 G->H, G->H, G->I
 hello, 1->2, A->`;
 
+/* ── Edge counter ──────────────────────────────────────────── */
+function updateCounter() {
+    const items = parseInput($input.value);
+    const n = items.length;
+    $charCounter.textContent = n === 0 ? '0 edges' : `${n} edge${n !== 1 ? 's' : ''}`;
+}
+
+function parseInput(raw) {
+    // Split by comma or newline; keep empty strings (they are valid invalid entries)
+    return raw
+        .split(/[,\n]+/)
+        .map(s => s.trim())
+        .filter(s => s !== '');   // only strip truly empty splits (e.g. trailing comma)
+}
+
+$input.addEventListener('input', updateCounter);
+updateCounter();
+
 /* ── Events ────────────────────────────────────────────────── */
 $btnExample.addEventListener('click', () => {
     $input.value = EXAMPLE_DATA;
+    updateCounter();
     $input.focus();
 });
 
 $btnClear.addEventListener('click', () => {
     $input.value = '';
+    updateCounter();
     hideResults();
     hideError();
     $input.focus();
@@ -45,47 +71,44 @@ $btnClear.addEventListener('click', () => {
 
 $btnSubmit.addEventListener('click', handleSubmit);
 
-$input.addEventListener('keydown', (e) => {
+$input.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') handleSubmit();
 });
 
-$btnCopy.addEventListener('click', (e) => {
+$btnCopy.addEventListener('click', e => {
     e.stopPropagation();
-    const text = $rawJsonCode.textContent;
-    navigator.clipboard.writeText(text).then(() => {
+    navigator.clipboard.writeText($rawJsonCode.textContent).then(() => {
+        const orig = $btnCopy.textContent;
         $btnCopy.textContent = '✓ Copied';
-        setTimeout(() => { $btnCopy.textContent = 'Copy'; }, 2000);
+        setTimeout(() => { $btnCopy.textContent = orig; }, 2000);
     });
 });
 
-/* ── Submit Handler ────────────────────────────────────────── */
+/* ── Submit ────────────────────────────────────────────────── */
 async function handleSubmit() {
     const raw = $input.value.trim();
     if (!raw) {
-        showError('Please enter at least one node edge.');
+        showError('Please enter at least one node edge (e.g. A->B).');
         return;
     }
 
-    // Parse: split by commas and newlines, trim each, filter empty
-    const dataArray = raw
-        .split(/[,\n]+/)
-        .map(s => s.trim())
-        .filter(Boolean);
+    const dataArray = parseInput(raw);
 
     hideError();
     hideResults();
     showLoader();
+    $btnSubmit.disabled = true;
 
     try {
         const res = await fetch(API_URL, {
-            method: 'POST',
+            method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: dataArray }),
+            body:    JSON.stringify({ data: dataArray }),
         });
 
         if (!res.ok) {
-            const errBody = await res.json().catch(() => ({}));
-            throw new Error(errBody.error || `Server responded with ${res.status}`);
+            const body = await res.json().catch(() => ({}));
+            throw new Error(body.error || `Server error ${res.status}`);
         }
 
         const result = await res.json();
@@ -94,43 +117,42 @@ async function handleSubmit() {
         showError(err.message || 'Failed to reach the API. Check your connection.');
     } finally {
         hideLoader();
+        $btnSubmit.disabled = false;
     }
 }
 
-/* ── Render Results ────────────────────────────────────────── */
+/* ── Render ────────────────────────────────────────────────── */
 function renderResults(data) {
-    // User info
-    $userInfoGrid.innerHTML = '';
-    const infoFields = [
-        ['User ID',       data.user_id],
-        ['Email',         data.email_id],
-        ['Roll Number',   data.college_roll_number],
-    ];
-    for (const [label, value] of infoFields) {
-        const item = el('div', 'info-item');
-        item.appendChild(el('span', 'info-item__label', label));
-        item.appendChild(el('span', 'info-item__value', value));
-        $userInfoGrid.appendChild(item);
-    }
+    // Identity
+    const initial = (data.user_id || '?').charAt(0).toUpperCase();
+    $identAvatar.textContent = initial;
 
-    // Summary stats
-    $statTrees.textContent  = data.summary.total_trees;
-    $statCycles.textContent = data.summary.total_cycles;
+    $identInfo.innerHTML = '';
+    [
+        ['User ID',      data.user_id],
+        ['Email',        data.email_id],
+        ['Roll Number',  data.college_roll_number],
+    ].forEach(([label, value]) => {
+        const div = el('div', 'info-item');
+        div.appendChild(el('span', 'info-item__label', label));
+        div.appendChild(el('span', 'info-item__value', value));
+        $identInfo.appendChild(div);
+    });
+
+    // Stats
+    $statTrees.textContent   = data.summary.total_trees;
+    $statCycles.textContent  = data.summary.total_cycles;
     $statLargest.textContent = data.summary.largest_tree_root || '—';
-
-    // Colour-code stat cards
-    colourStat('stat-trees',  data.summary.total_trees  > 0 ? '--emerald' : null);
-    colourStat('stat-cycles', data.summary.total_cycles > 0 ? '--rose'    : null);
+    $statInvalid.textContent = data.invalid_entries.length;
 
     // Hierarchies
     $hierarchies.innerHTML = '';
     data.hierarchies.forEach((h, i) => {
-        const card = el('div', 'hierarchy-card glass animate-in');
-        card.style.animationDelay = `${0.08 * (i + 1)}s`;
+        const card = el('div', 'hierarchy-card glass');
+        card.style.animationDelay = `${0.07 * i}s`;
 
-        // Header
         const header = el('div', 'hierarchy-card__header');
-        header.appendChild(el('span', 'hierarchy-card__root', `Root "${h.root}"`));
+        header.appendChild(el('span', 'hierarchy-card__root', `Root: "${h.root}"`));
 
         if (h.has_cycle) {
             header.appendChild(badge('Cycle', 'cycle'));
@@ -140,101 +162,78 @@ function renderResults(data) {
         }
         card.appendChild(header);
 
-        // Tree or cycle
         if (h.has_cycle) {
             const notice = el('div', 'cycle-notice');
             notice.innerHTML = `<span class="cycle-icon">🔄</span> This group contains a cycle — no tree structure available.`;
             card.appendChild(notice);
         } else {
-            card.appendChild(renderTree(h.tree));
+            card.appendChild(renderTreeNode(h.tree));
         }
 
         $hierarchies.appendChild(card);
     });
 
-    // Invalid entries
+    // Invalid
     $invalidList.innerHTML = '';
+    $invalidCount.textContent = data.invalid_entries.length;
     if (data.invalid_entries.length === 0) {
-        $invalidList.appendChild(el('span', 'chip-empty', 'None'));
+        $invalidList.appendChild(el('span', 'chip-empty', 'None ✓'));
     } else {
-        for (const entry of data.invalid_entries) {
-            $invalidList.appendChild(chip(entry || '(empty)', 'invalid'));
-        }
+        data.invalid_entries.forEach(entry => {
+            $invalidList.appendChild(chip(entry === '' ? '(empty string)' : entry, 'invalid'));
+        });
     }
 
-    // Duplicate edges
+    // Duplicates
     $duplicateList.innerHTML = '';
+    $dupCount.textContent = data.duplicate_edges.length;
     if (data.duplicate_edges.length === 0) {
-        $duplicateList.appendChild(el('span', 'chip-empty', 'None'));
+        $duplicateList.appendChild(el('span', 'chip-empty', 'None ✓'));
     } else {
-        for (const edge of data.duplicate_edges) {
+        data.duplicate_edges.forEach(edge => {
             $duplicateList.appendChild(chip(edge, 'duplicate'));
-        }
+        });
     }
 
     // Raw JSON
     $rawJsonCode.textContent = JSON.stringify(data, null, 2);
 
-    // Show
     $results.hidden = false;
-
-    // Scroll to results
-    setTimeout(() => {
-        $results.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
+    setTimeout(() => $results.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
 }
 
-/* ── Tree Renderer (recursive) ─────────────────────────────── */
-function renderTree(treeObj) {
+/* ── Tree renderer (recursive) ─────────────────────────────── */
+function renderTreeNode(treeObj) {
     const ul = document.createElement('ul');
     ul.className = 'tree-view';
 
-    for (const [nodeName, children] of Object.entries(treeObj)) {
+    for (const [name, children] of Object.entries(treeObj)) {
         const li = document.createElement('li');
-
-        const nodeBadge = el('span', 'node-badge', nodeName);
-        li.appendChild(nodeBadge);
-
-        const childKeys = Object.keys(children);
-        if (childKeys.length > 0) {
-            li.appendChild(renderTree(children));
+        li.appendChild(el('span', 'node-badge', name));
+        if (Object.keys(children).length > 0) {
+            li.appendChild(renderTreeNode(children));
         }
-
         ul.appendChild(li);
     }
-
     return ul;
 }
 
-/* ── Helpers ────────────────────────────────────────────────── */
-function el(tag, className, text) {
+/* ── Helpers ───────────────────────────────────────────────── */
+function el(tag, cls, text) {
     const e = document.createElement(tag);
-    if (className) e.className = className;
+    if (cls)            e.className = cls;
     if (text !== undefined) e.textContent = text;
     return e;
 }
 
-function badge(text, variant) {
-    return el('span', `badge badge--${variant}`, text);
-}
+function badge(text, variant) { return el('span', `badge badge--${variant}`, text); }
+function chip(text, variant)  { return el('span', `chip chip--${variant}`,  text); }
 
-function chip(text, variant) {
-    return el('span', `chip chip--${variant}`, text);
-}
-
-function colourStat(id, tokenName) {
-    const card = document.getElementById(id);
-    if (!card) return;
-    if (tokenName) {
-        card.style.setProperty('--stat-accent', `var(${tokenName})`);
-    }
-}
-
-function showLoader()  { $loader.hidden = false; }
-function hideLoader()  { $loader.hidden = true;  }
-function showError(msg) {
+function showLoader()    { $loader.hidden = false; }
+function hideLoader()    { $loader.hidden = true; }
+function hideResults()   { $results.hidden = true; }
+function hideError()     { $errorSection.hidden = true; }
+function showError(msg)  {
     $errorMessage.textContent = msg;
     $errorSection.hidden = false;
 }
-function hideError()   { $errorSection.hidden = true; }
-function hideResults() { $results.hidden = true; }
